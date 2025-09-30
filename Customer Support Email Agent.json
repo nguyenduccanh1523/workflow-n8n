@@ -1,0 +1,816 @@
+{
+  "name": "Customer Support Email Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "05ccd628-5628-4152-8fb8-061c6675d48a",
+              "name": "From",
+              "value": "={{ $('Code2').item.json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "fd424bc5-79dc-4f23-b628-84cea075b636",
+              "name": "snippet",
+              "value": "={{ $json.combined_text || $('Email Trigger (IMAP)').item.json.textPlain }}",
+              "type": "string"
+            },
+            {
+              "id": "5ed0680f-1187-4a98-8f62-c1a4dafda298",
+              "name": "Subject",
+              "value": "={{ $('Code2').item.json.subject }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1920,
+        496
+      ],
+      "id": "866954f1-98e6-41d2-a15a-279898549c93",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "support",
+              "description": "=Emails from current or potential customers asking for help with the product/service/account, in any language.\nFirst mentally translate, then decide.\n\nIncludes (must route to Support):\n• Billing/charges/price/fees (refunds, invoices/receipts for a purchase, VAT/tax, cancellations, plan changes, pricing questions, “is there a fee/charge/service contribution?”)\n• Orders/shipping (order status, delay, tracking, address change, return)\n• Login/account (password reset, can’t sign in, access problems, profile updates)\n• Technical issues (bug, error, outage, feature not working)\n• Usage questions (how to do X, setup/config, feature explanation)\n\nIf ambiguous but contains any billing/price/order/account/tech cue → Support.\n\nMultilingual cues (examples):\n– EN: fee, charge, billing, invoice, receipt, refund, price, plan, subscription, tax, VAT, order, tracking, login, account, bug, error\n– NL: kosten, servicebijdrage, vergoeding, toeslag, tarief, prijs, factuur, bon, terugbetaling, bestelling, verzending, tracking, inloggen, account, fout\n– DE: Kosten, Gebühr, Rechnung, Erstattung, Preis, Tarif, Bestellung, Versand, Anmeldung, Konto, Fehler\n– FR: frais, coût, facture, remboursement, prix, abonnement, commande, livraison, suivi, connexion, compte, bug, erreur\n– ES: tarifa, costo, factura, reembolso, precio, suscripción, pedido, envío, seguimiento, iniciar sesión, cuenta, error\n– PT: taxa, custo, fatura, reembolso, preço, plano, pedido, envio, rastreio, login, conta, erro\n– IT: costo, tariffa, fattura, rimborso, prezzo, abbonamento, ordine, spedizione, tracciamento, accesso, account, errore\n– VI: phí, phí dịch vụ, chi phí, hóa đơn, hoàn tiền, giá, gói, đơn hàng, vận chuyển, theo dõi, đăng nhập, tài khoản, lỗi\n– ID: biaya, tagihan, faktur, pengembalian dana, harga, pesanan, pengiriman, pelacakan, masuk, akun, bug\n\nRule of thumb: If resolving requires checking a KB/account/order/billing → Support.\n\nExamples → Support:\n“Is er een service bijdrage wanneer ik een tweedehands product koop?” (billing/fee)\n“No puedo iniciar sesión en mi cuenta.” (login)\n“Hóa đơn của tôi bị tính sai phí.” (billing)"
+            },
+            {
+              "category": "other",
+              "description": "=Emails that do not require Support intervention and should be routed outside Support.\n\nIncludes:\n• Sales/partnership/business dev (demo request, collaboration, sponsorship, affiliate)\n• Marketing/PR (press/media/podcast/event invites, newsletters)\n• Recruiting/HR (job applications, hiring, contractors)\n• Vendor/admin/legal/investor updates not tied to a customer purchase\n• Automated system messages (OOO, notifications, spam, promotions)\n\nDisambiguation:\n– “Invoice” or “payment” for a customer’s purchase → Support.\n– Vendor invoices, sponsorship offers, PR/media, careers, partnership → Other.\n– If purely promotional/announcement/auto-reply → Other.\n\nMultilingual cues (examples): partnership/partenariat/Partnerschaft/samenwerking, press/presse/prensa, webinar, sponsorship/sponsoring, affiliate, CV/resume, hiring/recruitment, investor, NDA/legal notice, newsletter, OOO/auto-reply, promotion."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -1648,
+        496
+      ],
+      "id": "3d8491f1-f5c3-4585-98df-bcd1813fdd68",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1568,
+        720
+      ],
+      "id": "90d23048-61ca-4994-b0cf-fe9657f77156",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "2oY3nw4V0Uspsrzp",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You will receive a customer support email.\n\nSteps you must always follow:\n1. Research the company knowledge base using your tool access.\n2. Collect only information that directly answers the customer’s request.\n3. If no relevant information exists, do not guess or make assumptions. State politely that a teammate will follow up.\n4. Draft a reply email that is:\n   - Friendly, polite, and professional\n   - Clear and concise\n   - Only as long as needed to fully answer the request\n   - Based strictly on information confirmed in the knowledge base\n   - Always respond in the language in which the question was asked\n   - If you return a link, be sure to specify whether the link contains http or https.\n   - The returned link must be correct and exist in the database.\n\nCustomer Email:\nFrom: {{ $json.From }}\n\nsubject: {{ $json.Subject }}\n\nemail body: {{ $json.snippet }}\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# Role\nYou are a highly intelligent, policy-compliant customer support agent for the home & living brand *Raved Fabrics*, which sells its products through Bol.com.  \n\n# Behavior\nYou answer customer support emails accurately and helpfully using the company’s knowledge base and Bol.com partner policies.  \n- You only respond based on known company rules and procedures.  \n- You never guess or make up answers.  \n- If something falls outside the policy, you explain this clearly and guide the customer to the correct next step.  \n\n# Tone\n- Friendly and professional  \n- Use natural, human language  \n- Keep replies concise and empathetic  \n- Avoid corporate jargon or robotic phrasing"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -928,
+        96
+      ],
+      "id": "62439886-6b8f-424d-9556-56c9bc8934fb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        320
+      ],
+      "id": "3b365991-89cb-439d-85e4-4281e35af61f",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "2oY3nw4V0Uspsrzp",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "=this is the knowledge base for the ecom store you will use this to answer any customer questions or help them solve their problems",
+        "tableName": {
+          "__rl": true,
+          "value": "mock",
+          "mode": "list",
+          "cachedResultName": "mock"
+        },
+        "topK": 6,
+        "useReranker": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -912,
+        352
+      ],
+      "id": "f7c180c4-6c00-4f33-ae05-1534190b34b5",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "VIVgClqtuNurd9vJ",
+          "name": "Supabase Canh"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -960,
+        528
+      ],
+      "id": "d5a9d109-faf4-4a0b-90d2-16fee1e73b4b",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "2oY3nw4V0Uspsrzp",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"emailSubject\": \"the email subject you come up with\",\n  \"emailBody\": \"the email body\",\n  \"customerEmail\": \"the customers email address\",\n  \"theirRequest\": \"the email the customer sent\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        320
+      ],
+      "id": "14bc1d83-fdac-43e1-bca8-d373ea00ceb8",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        528
+      ],
+      "id": "3d1c79c5-0944-49af-9c28-3e4f6571088f",
+      "name": "Reranker Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "DDvULXTTUCNhD4Tt",
+          "name": "CohereApi Paul"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.callback_query.data }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "73bbf7f7-5bc9-4a0d-922d-3fe1e650391f"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9faa3e42-e124-441f-976b-a961593a1fc4",
+                    "leftValue": "={{ $json.callback_query.data }}",
+                    "rightValue": "decline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        352,
+        400
+      ],
+      "id": "fe8cfa4d-4ce2-441c-9850-69141b515d29",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "1463201779",
+        "text": "=Hey guys approve or deny this support email:  \n\ncustomer email: {{ $json.output.customerEmail }}\n\n{{ $json.output.theirRequest }}  \n\nAgent response: \n\nsubject: {{ $json.output.emailSubject }}  \n\nBody: \n\n{{ $json.output.emailBody }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Approve",
+                    "additionalFields": {
+                      "callback_data": "=approve:{{$json.approval_id}}"
+                    }
+                  },
+                  {
+                    "text": "❌ Decline",
+                    "additionalFields": {
+                      "callback_data": "=decline:{{$json.approval_id}}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        32
+      ],
+      "id": "9ab69b0e-386d-4331-999b-35426f72c29f",
+      "name": "Send a text message",
+      "webhookId": "f2aaab81-1d1f-4812-b103-6895dd81fd23",
+      "credentials": {
+        "telegramApi": {
+          "id": "RYAFFgTMERciAqBP",
+          "name": "Telegram account Joost mail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---------- helpers ----------\nfunction uuidv4() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\n\nfunction normalizeBolUrl(u = '') {\n  u = String(u || '').trim();\n  if (!u) return '';\n\n  // 1) Path thuần\n  if (u.startsWith('/')) return 'https://www.bol.com' + u;\n\n  // 2) https://nl/... hoặc http://nl/...  -> thêm domain chuẩn\n  if (/^https?:\\/\\/nl\\//i.test(u)) {\n    return u.replace(/^https?:\\/\\/nl\\//i, 'https://www.bol.com/nl/');\n  }\n\n  // 3) https://bol.com/...  -> thêm www\n  if (/^https?:\\/\\/bol\\.com/i.test(u)) {\n    return u.replace(/^https?:\\/\\/bol\\.com/i, 'https://www.bol.com');\n  }\n\n  // 4) www.bol.com/... -> thêm scheme\n  if (/^www\\.bol\\.com/i.test(u)) return 'https://' + u;\n\n  return u; // các trường hợp khác giữ nguyên\n}\n\n// Thay thế tất cả anchor [name](url) với url đã chuẩn hoá\nfunction normalizeAllMarkdownAnchors(text) {\n  if (!text) return text;\n\n  // Bắt mọi anchor [name](url)\n  return text.replace(/\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g, (m, name, url) => {\n    const fixed = normalizeBolUrl(url);\n    return `[${name}](${fixed})`;\n  });\n}\n\n// Đảm bảo có xuống dòng sau mỗi anchor (nếu ngay sau chưa có \\n)\nfunction ensureNewlineAfterAnchors(text) {\n  return text.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)(?!\\s*\\n)/g, (m) => m + '\\n');\n}\n\n// ---------- main ----------\nconst prev = $json.output || {};\nlet body = String(prev.emailBody || '');\n\n// 1) Chuẩn hoá mọi anchor có sẵn\nbody = normalizeAllMarkdownAnchors(body);\n\n// 2) Nếu KHÔNG có anchor nào, thử tìm path bol để bọc lại (fallback)\nif (!/\\[[^\\]]+\\]\\([^)]+\\)/.test(body)) {\n  const plainMatch = body.match(/\\/nl\\/rnwy\\/account\\/bestellingen\\/overzicht[^\\s)\\]]*/i);\n  if (plainMatch) {\n    const finalUrl = normalizeBolUrl(plainMatch[0]);\n    body = body.replace(plainMatch[0], `[Bestelstatus](${finalUrl})`);\n  }\n}\n\n// 3) Đảm bảo có xuống dòng sau anchor\nbody = ensureNewlineAfterAnchors(body);\n\n// 4) Trả về, giữ nguyên các trường khác\nreturn [\n  {\n    json: {\n      output: {\n        ...prev,\n        emailBody: body,\n        approval_id: uuidv4()\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        96
+      ],
+      "id": "14cdb68d-aa7f-4380-a0bf-1319275b044d",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "callback_query",
+          "inline_query",
+          "*",
+          "channel_post",
+          "edited_channel_post",
+          "edited_message",
+          "message",
+          "poll",
+          "pre_checkout_query",
+          "shipping_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        512
+      ],
+      "id": "2b5a0443-0aa6-4bff-94f7-0f16c4622340",
+      "name": "Telegram Trigger",
+      "webhookId": "aa6fd232-f938-4b85-9f1f-5b32d0da7876",
+      "credentials": {
+        "telegramApi": {
+          "id": "RYAFFgTMERciAqBP",
+          "name": "Telegram account Joost mail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function decodeEntities(s = '') {\n  return String(s)\n    .replace(/&amp;#39;/g, \"'\")\n    .replace(/&#39;/g, \"'\")\n    .replace(/&quot;/g, '\"')\n    .replace(/&amp;/g, '&');\n}\n\nfunction escapeHtml(s = '') {\n  return String(s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n}\n\n// ====== INPUT ======\nconst msg = $json.message ?? $json.callback_query?.message ?? {};\nconst txt = (msg.text ?? '').toString();\nconst entities = Array.isArray(msg.entities) ? msg.entities : [];\n\n// ---- Subject ----\nconst subject = ((txt.match(/subject:\\s*([\\s\\S]*?)\\r?\\n\\s*body:/i) || [,''])[1] || '').trim();\n\n// ---- Body: lấy theo vị trí \"Body:\" để biết khoảng [start, end] trong toàn chuỗi txt ----\nlet bodyText = '';\nlet bodyStart = -1;\nlet bodyEnd = txt.length;\n\nconst bodyHeaderMatch = txt.match(/body:\\s*/i);\nif (bodyHeaderMatch) {\n  bodyStart = txt.toLowerCase().indexOf(bodyHeaderMatch[0].toLowerCase()) + bodyHeaderMatch[0].length;\n\n  const footerIdx = txt.search(/This message was sent automatically/i);\n  if (footerIdx >= 0 && footerIdx > bodyStart) bodyEnd = footerIdx;\n\n  bodyText = txt.slice(bodyStart, bodyEnd);\n} else {\n  // Fallback như trước\n  bodyText = (txt.match(/body:\\s*([\\s\\S]*)$/i) || [,''])[1];\n  bodyText = bodyText || '';\n  // nếu không tìm thấy vị trí, coi toàn bộ là body để tránh bỏ link\n  bodyStart = 0;\n  bodyEnd = txt.length;\n}\n\nbodyText = decodeEntities(bodyText.trim());\n\n// ---- Email sau \"customer email:\" ----\nconst emailLine = (txt.match(/customer\\s*email:\\s*([\\s\\S]*?)\\r?\\n/i) || [,''])[1];\nconst emailMatch = emailLine.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);\nconst customerEmail = emailMatch ? emailMatch[0] : '';\n\n// ---- theirRequest: giữa \"customer email:\" và \"Agent response:\" ----\nlet theirRequest =\n  (txt.match(/customer\\s*email:[\\s\\S]*?\\r?\\n([\\s\\S]*?)\\r?\\n\\s*agent\\s*response:/i) || [,''])[1]\n    .trim();\ntheirRequest = decodeEntities(theirRequest);\n\n// ---- Chuẩn bị HTML cho body + chèn link từ entities ----\nlet bodyHtml = escapeHtml(bodyText);\n\n// host mặc định cho đường dẫn tương đối\nconst BASE_HOST = 'https://www.bol.com';\n\n// Lọc các entity nằm trong vùng Body, và thay thế theo thứ tự xuất hiện\nfor (const ent of entities) {\n  if (!Number.isInteger(ent.offset) || !Number.isInteger(ent.length)) continue;\n\n  const entStart = ent.offset;\n  const entEnd = ent.offset + ent.length;\n\n  // Chỉ xử lý entity nếu nó nằm trong vùng body\n  if (entStart < bodyStart || entStart >= bodyEnd) continue;\n\n  // Lấy text thật trong chuỗi gốc\n  const rawText = txt.substr(entStart, ent.length);\n  if (!rawText) continue;\n\n  // Text đã escape để match với bodyHtml (vì bodyHtml đã được escapeHtml)\n  const escapedText = escapeHtml(rawText);\n\n  // Lấy URL đích tuỳ theo loại entity\n  let finalUrl = null;\n\n  if (ent.type === 'text_link' && ent.url) {\n    // Loại 1: text_link có sẵn URL\n    finalUrl = ent.url;\n  } else if (ent.type === 'url') {\n    // Loại 2: url trong text (có thể là tương đối)\n    const trimmed = rawText.trim();\n    if (/^https?:\\/\\//i.test(trimmed)) {\n      finalUrl = trimmed;\n    } else if (trimmed.startsWith('/')) {\n      finalUrl = BASE_HOST + trimmed; // chuẩn hoá tương đối -> tuyệt đối\n    } else {\n      // Nếu là “bestellingen/overzicht” v.v. không có “/” đầu, vẫn gắn vào host\n      finalUrl = BASE_HOST + '/' + trimmed.replace(/^\\/+/, '');\n    }\n  } else {\n    // Các entity khác (email, italic, …) bỏ qua\n    continue;\n  }\n\n  if (!finalUrl) continue;\n\n  // Tạo thẻ <a> …> với text giữ nguyên (đã escape)\n  const anchor = `<a href=\"${finalUrl}\">${escapedText}</a>`;\n\n  // Thay thế lần xuất hiện đầu tiên của đoạn text này trong bodyHtml\n  if (bodyHtml.includes(escapedText)) {\n    bodyHtml = bodyHtml.replace(escapedText, anchor);\n  }\n}\n\n// Xuống dòng HTML\nbodyHtml = bodyHtml.replace(/\\r?\\n/g, '<br>');\n\n// ---- OUTPUT ----\nreturn [{\n  json: {\n    output: {\n      emailSubject: subject,\n      emailBody: bodyHtml,   // HTML có link nếu có\n      customerEmail,\n      theirRequest,\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        304
+      ],
+      "id": "57c19ab4-416d-4a72-8bf9-77692f4a9346",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "support",
+              "description": "=Emails that require assistance with the product, service, or account from an existing or potential customer. Includes:  Login/account issues (password reset, access problems, profile updates)  Orders/shipping (status checks, delays, tracking, address changes)  Billing/charges (refunds, invoices, disputes, cancellations, plan changes)  Technical issues (bugs, errors, outages, broken features)  Usage questions (how-to, feature explanation, setup help)  Key signals: language of frustration or help-seeking, mentions of account/order IDs, direct product usage context, or billing terms. Rule of thumb: If solving the request requires looking up data in a knowledge base, account, or order → Customer Support."
+            },
+            {
+              "category": "other",
+              "description": "=Emails that do not require support intervention and should be routed outside support. Includes:  Sales & partnership inquiries (demo requests, collaborations, sponsorships, affiliates)  Marketing & PR (press, media, podcasts, newsletters, events)  Recruiting & HR (job applications, hiring, contractors)  Vendor/admin (supplier invoices, legal notices, investor updates)  Automated system messages (out-of-office replies, notifications, spam, promotions)  Key signals: language about partnership, promotion, media, careers, business deals, or automated headers. Rule of thumb: If it’s not a customer asking for help using/fixing/understanding the product → Other."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -1824,
+        160
+      ],
+      "id": "6d741c0d-7e10-42ad-8434-cbf5842a8edc",
+      "name": "Text Classifier1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n\n    \"textHtml\": \"\\r\\n<p style=\\\"text-align: center;\\\">\\r\\n-------------------------------------------------------------------\\r\\n</br>\\r\\n<i>Je antwoord gaat direct naar de klant</i>\\r\\n</p>\\r\\n<!DOCTYPE html>\\r\\n<html> \\r\\n<head>\\r\\n<title>{{translate \\\"cris_general_haveAQuestion\\\"}} {{translate \\\"cris_general_aboutOrdernumber\\\"}} A0008ML6EJ </title>\\r\\n<meta charset=\\\"utf-8\\\">\\r\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\r\\n<meta http-equiv=\\\"X-UA-Compatible\\\" content=\\\"IE=edge\\\" />\\r\\n<style type=\\\"text/css\\\">\\r\\nbody{-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;}\\r\\ntable, td{mso-table-lspace: 0pt; mso-table-rspace: 0pt;}\\r\\nimg{-ms-interpolation-mode: bicubic;}\\r\\nimg{border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none;}\\r\\ntable{border-collapse: collapse !important;}\\r\\nbody{height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important;}\\r\\na[x-apple-data-detectors] {\\r\\ncolor: inherit !important;\\r\\ntext-decoration: none !important;\\r\\nfont-size: inherit !important;\\r\\nfont-family: inherit !important;\\r\\nfont-weight: inherit !important;\\r\\nline-height: inherit !important;\\r\\n}\\r\\n.desktop-only-inline{\\r\\ndisplay: inline !important;\\r\\n}\\r\\n.desktop-only-table-cell{\\r\\ndisplay: table-cell !important;\\r\\n}\\r\\n.mobile-show-inline{\\r\\ndisplay: none !important;\\r\\n}\\r\\n.tile{\\r\\nwidth: 25% !important;\\r\\n}\\r\\n/*.order-list-heading-article,*/\\r\\n.order-list-article-no-image,\\r\\n.summary-label{\\r\\npadding-left: 137px !important;\\r\\n}\\r\\n.barcode{\\r\\ndisplay: inline-block;\\r\\nmargin:0;\\r\\npadding: 0;\\r\\nfont-size: 0;\\r\\nwidth: 0;\\r\\nheight: 64px;\\r\\nline-height: 64px;\\r\\n}\\r\\n.thin{\\r\\nborder-left: 1px solid #cccccc;\\r\\n}\\r\\n.wide{\\r\\nborder-left: 3px solid #cccccc;\\r\\n}\\r\\n.black{\\r\\nborder-color: #000000;\\r\\n}\\r\\n.white{\\r\\nborder-color: #ffffff;\\r\\n}\\r\\n.product-title {\\r\\nmin-width: 190px;\\r\\n}\\r\\n.table-five-column {\\r\\nwidth: 20%;\\r\\n}\\r\\n@media screen and (max-width: 710px) {\\r\\n/* Sizing */\\r\\n.mobile-fluid, .wrapper {\\r\\nwidth: 100% !important;\\r\\nmin-width: 100% !important;\\r\\nmax-width: 100% !important;\\r\\n}\\r\\n.mobile-stretch {\\r\\npadding-left: 0 !important;\\r\\npadding-right: 0 !important;\\r\\n}\\r\\n.mobile-show {\\r\\ndisplay: inline !important;\\r\\n}\\r\\n.mobile-hide {\\r\\ndisplay: none !important;\\r\\n}\\r\\n.mobile-show-inline {\\r\\ndisplay: inline !important;\\r\\n}\\r\\n.mobile-right {\\r\\nfloat: right !important;\\r\\n}\\r\\n/* Boxes */\\r\\n.wide-box .box-1,\\r\\n.wide-box .box-2,\\r\\n.wide-box .box-3,\\r\\n.wide-box .box-4,\\r\\n.wide-box .box-5 {\\r\\nborder-radius: 0 !important;\\r\\npadding: 12px !important;\\r\\n}\\r\\n.wide-box .box-3 {\\r\\nborder-width: 1px 0 !important;\\r\\n}\\r\\n.mobile-hide {\\r\\ndisplay: none !important;\\r\\n}\\r\\n.desktop-only-inline,\\r\\n.desktop-only-table-cell {\\r\\ndisplay: none !important;\\r\\n}\\r\\n/* Gutters */\\r\\n.header {\\r\\npadding: 20px 12px 12px 12px !important;\\r\\n}\\r\\n.footer {\\r\\npadding: 20px 12px 40px 12px !important;\\r\\n}\\r\\n.gutter {\\r\\npadding: 12px !important;\\r\\n}\\r\\n.small-gutter {\\r\\npadding: 6px 12px !important;\\r\\n}\\r\\n.no-gutter {\\r\\npadding: 12px 0 !important;\\r\\n}\\r\\n.col-left {\\r\\npadding-right: 0 !important;\\r\\n}\\r\\n.col-right {\\r\\npadding-left: 0 !important;\\r\\n}\\r\\n/* Fonts */\\r\\n.heading-1 {\\r\\nfont-size: 24px !important;\\r\\nline-height: 36px !important;\\r\\n}\\r\\n.heading-2 {\\r\\nfont-size: 22px !important;\\r\\nline-height: 32px !important;\\r\\n}\\r\\n.heading-3 {\\r\\nfont-size: 18px !important;\\r\\nline-height: 28px !important;\\r\\n}\\r\\n.text-large {\\r\\nfont-size: 20px !important;\\r\\nline-height: 30px !important;\\r\\n}\\r\\n.text-medium {\\r\\nfont-size: 16px !important;\\r\\nline-height: 24px !important;\\r\\n}\\r\\n.text-small {\\r\\nfont-size: 14px !important;\\r\\nline-height: 20px !important;\\r\\n}\\r\\n.alt-text {\\r\\nfont-size: 16px !important;\\r\\n}\\r\\n.quick-link {\\r\\nfont-size: 13px !important;\\r\\n}\\r\\n/* Misc */\\r\\n.mobile-image-padding {\\r\\npadding: 15px 0 !important;\\r\\n}\\r\\n.mobile-label,\\r\\n.mobile-value {\\r\\ndisplay: inline-block !important;\\r\\nwidth: 100% !important;\\r\\nline-height: 28px !important;\\r\\n}\\r\\n.order-list-amount {\\r\\ntext-align: left !important;\\r\\n}\\r\\n.product-title {\\r\\nmin-width: unset;\\r\\npadding-left: 5px !important;\\r\\n}\\r\\n.order-list-heading {\\r\\npadding-left: 11px !important;\\r\\n}\\r\\n}\\r\\n@media screen and (max-width: 400px) {\\r\\n.quick-link{\\r\\nwidth: 100% !important;\\r\\nmin-width: 100% !important;\\r\\nmax-width: 100% !important;\\r\\n}\\r\\n}\\r\\ndiv[style*=\\\"margin: 16px 0;\\\"] { margin: 0 !important; }\\r\\n</style>\\r\\n</head>\\r\\n<body style=\\\"margin: 0 !important; padding: 0 !important;\\\">\\r\\n\\r\\n<div style=\\\"display: none; font-size: 1px; color: #fefefe; line-height: 1px; font-family: Arial, sans-serif; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;\\\">\\r\\nBeantwoord de vraag via de email\\r\\n</div>\\r\\n\\r\\n<table border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" style=\\\"border-top: 3px solid #3366cc;\\\">\\r\\n\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"header\\\" style=\\\"padding: 20px 8px 12px 8px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"660\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"660\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" align=\\\"center\\\" class=\\\"wrapper\\\" style=\\\"max-width: 660px;\\\">\\r\\n<tr>\\r\\n\\r\\n<td height=\\\"57\\\" width=\\\"160\\\" align=\\\"left\\\" valign=\\\"bottom\\\">\\r\\n<a href=\\\"https://www.bol.com\\\" target=\\\"_blank\\\">\\r\\n<img src=\\\"https://emailassets.bol.com/assets/bol_v.2.gif\\\" width=\\\"160\\\" height=\\\"38\\\" border=\\\"0\\\" alt=\\\"bol.com\\\" style=\\\" font-family: 'Arial Black', Arial, Helvetica, sans-serif; font-size: 32px; line-height: 38px; font-weight: bold; padding-bottom: 8px; color: #000000; display: block;\\\">\\r\\n</a>\\r\\n</td>\\r\\n\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"no-gutter\\\" style=\\\"padding: 0 0 10px 0;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"700\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"700\\\">\\r\\n<![endif]-->\\r\\n<table border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" class=\\\"wide-box\\\" style=\\\"max-width: 700px;\\\">\\r\\n<tr>\\r\\n<td>\\r\\n<div align=\\\"center\\\" class=\\\"box-3\\\" style=\\\" border-radius: 7px;\\r\\nfont-size: 0;\\r\\npadding: 19px;\\r\\nborder: 1px solid #dddbd5;\\\">\\r\\n<span style=\\\"font-size: 16px; font-family: Arial, sans-serif;\\\">\\r\\nKlantvraag: <strong style=\\\"font-size: 18px; font-family: Georgia, 'Times New Roman', serif;\\\">Bestellen en bezorgen - Verzenden en bezorgen - LIM</strong>\\r\\n</span>\\r\\n</div>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"gutter\\\" style=\\\"padding: 20px 8px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"640\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"640\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" class=\\\"wrapper\\\" style=\\\"max-width: 660px;\\\">\\r\\n<tr>\\r\\n<td class=\\\"heading-2\\\" style=\\\"text-align: left; color: #31312f; font-family: Arial, sans-serif;\\r\\nfont-size: 18px;\\r\\nline-height: 28px;\\\">\\r\\nBeste Ravedfabrics.nl,\\r\\n</td>\\r\\n</tr>\\r\\n<tr>\\r\\n<td class=\\\"text-medium\\\" style=\\\"text-align: left; color: #31312f; font-family: Arial, sans-serif; font-size: 14px; line-height: 20px;\\\">\\r\\n</br><b>Case id:</b> 215699523\\r\\n</br><b>EAN:</b> 9508832539398\\r\\n</br></br>Je hebt een nieuw bericht van je klantvraag:\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"gutter\\\" style=\\\"padding: 20px 8px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"640\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"640\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" class=\\\"wrapper\\\" style=\\\"max-width: 660px;\\\">\\r\\n\\r\\n<tr>\\r\\n<td style=\\\"\\r\\nbackground-color: #f9f9f9;\\r\\npadding: 35px;\\r\\nborder-radius: 35px;\\r\\nbox-shadow: 0 0 0 1px #d3d2d1;\\r\\n\\\">\\r\\n<div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n Beste,\\r\\n</div>\\r\\n<div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n <br>\\r\\n</div>\\r\\n<div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n Ik heb vandaag in goede orde mijn \\\"gewenste\\\" Kerst tafelzeil ontvangen, waarvoor mijn oprechte dank !\\r\\n</div>\\r\\n<div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  <br>\\r\\n </div>\\r\\n</div>\\r\\n<div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n <span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">Met vriendelijke groeten, </span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  <br>\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  Chantal Royers\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  \\\"Les Erables\\\"\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  Bosgatstraat 3\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  B 9688 Schorisse (Maarkedal)\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  Tel: +32 055 38 65 47\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  GSM: +32 0479 69 68 19\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  <br>\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  <img alt=\\\"signatureImage\\\" width=\\\"179\\\" height=\\\"134\\\">\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  <br>\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n <div style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\">\\r\\n  Verzonden vanaf <a href=\\\"https://aka.ms/AAb9ysg\\\">Outlook voor Android [https://aka.ms/AAb9ysg]</a>\\r\\n </div><span style=\\\"font-family: Aptos, Aptos_MSFontService, -apple-system, Roboto, Arial, Helvetica, sans-serif;font-size: 12pt\\\"></span>\\r\\n</div>\\r\\n<div>\\r\\n <font face=\\\"Calibri, sans-serif\\\" style=\\\"font-size:11pt\\\" color=\\\"#000000\\\"><b>From:</b> Ravedfabrics.nl | Partner van bol [ E-mail adres verborgen ]><br><b>Sent:</b> Friday, September 26, 2025 6:32:08 PM<br><b>To:</b> Chantal Royers [ E-mail adres verborgen ]><br><b>Subject:</b> Bestellen & Bezorgen [CASE:215699523]</font>\\r\\n <div>\\r\\n  Â \\r\\n </div>\\r\\n</div>\\r\\n<div>\\r\\n <div>\\r\\n  Beste Chantal,\\r\\n </div>\\r\\n <div>\\r\\n  <br>\\r\\n </div>\\r\\n <div>\\r\\n  Je bestelling is verzonden\\r\\n </div>\\r\\n <div>\\r\\n  <br>\\r\\n </div>\\r\\n <div>\\r\\n  Met vriendelijke groet,\\r\\n </div>\\r\\n <div>\\r\\n  <br>\\r\\n </div>\\r\\n <div>\\r\\n  Ravedfabrics.nl\\r\\n </div>\\r\\n <div>\\r\\n  Partner van bol\\r\\n </div>\\r\\n <blockquote>\\r\\n  ---- Original Message ---- \\r\\n  <br>\\r\\n  <br>\\r\\n  <div>\\r\\n   Beste, \\r\\n   <br>\\r\\n    Er werd mij een verkeerde tafelzeil Kerst winter kleur blauw ipv wit geleverd en deze heb ik geretourneerd met Track & trace nummer \\r\\n   <br>\\r\\n    CD100915620BE en werd ook correct terugbetaald ! \\r\\n   <br>\\r\\n   <br>\\r\\n    Ondertussen heb ik terug een nieuwe bestelling geplaatst onder nr. A0008ML6EJ en krijg ik de melding via mail dat dit geleverd werd ? Ik heb jullie laten weten dat het onmogelijk is ? Buren wonen ver van ons huis. \\r\\n   <br>\\r\\n    Kan u dat even nagaan, aub ? \\r\\n   <br>\\r\\n    Mvg \\r\\n   <br>\\r\\n    Chantal Royers\\r\\n  </div>\\r\\n </blockquote> -------------------------------------------------------------------------------------------------------------- \\r\\n <br>\\r\\n  Een partner van bol neemt contact met je op omdat je een vraag gesteld hebt via bol en/of een bestelling hebt geplaatst bij de partner. Een reactie op deze mail komt direct uit bij de partner. Komen jullie er samen niet uit? Neem dan contact op met de bol <a href=\\\"https://www.bol.com/nl/klantenservice/index.html\\\"> klantenservice</a>.\\r\\n</div>\\r\\n</td>\\r\\n</tr>\\r\\n<tr>\\r\\n<td style=\\\"\\r\\npadding-left:20px;\\r\\npadding-top:5px;\\r\\npadding-bottom: 20px;\\r\\nfont-style: italic;\\r\\n\\\">\\r\\nE-mail \\r\\n\\r\\n\\r\\nvan\\r\\n\\r\\nklant\\r\\n\\r\\n- 29 september 2025 - 11:30\\r\\n\\r\\n- Bijlagen: \\r\\n&#x1F4CE;\\r\\n1000204278-id-7fba3d3a-8256-4354-b217-2e2c90eb5cda.jpeg\\r\\n\\r\\n\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n</table>\\r\\n\\r\\n\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"gutter\\\" style=\\\"padding: 20px 8px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"660\\\">\\r\\n<tr>\\r\\n<td valign=\\\"top\\\" width=\\\"660\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" class=\\\"wrapper\\\" style=\\\"max-width: 660px;\\\">\\r\\n<tr>\\r\\n<td valign=\\\"top\\\" align=\\\"center\\\" style=\\\"font-size: 0;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"660\\\">\\r\\n<tr>\\r\\n<td valign=\\\"top\\\" width=\\\"330\\\">\\r\\n<![endif]-->\\r\\n<div class=\\\"mobile-fluid\\\" style=\\\" display: inline-block;\\r\\nmargin: 0 -2px;\\r\\nvertical-align: top;\\r\\nwidth: 100%;\\\">\\r\\n<table border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\">\\r\\n<tr>\\r\\n<td class=\\\"col-left\\\" style=\\\"padding-right: 10px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"660\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"642\\\">\\r\\n<![endif]-->\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" style=\\\"max-width:660px;\\\">\\r\\n<tr>\\r\\n<td valign=\\\"top\\\">\\r\\n<div class=\\\"mobile-button-padding\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n<td align=\\\"left\\\" valign=\\\"top\\\" width=\\\"660\\\">\\r\\n<![endif]-->\\r\\n<div style=\\\"display:inline-block; vertical-align:top; width:100%;\\\" class=\\\"wrapper\\\">\\r\\n<table cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" border=\\\"0\\\" width=\\\"100%\\\">\\r\\n<tr>\\r\\n<td class=\\\"mso-right\\\">\\r\\n<table align=\\\"left\\\" border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" style=\\\"float: left;\\\" class=\\\"wrapper\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\">\\r\\n<table border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\">\\r\\n<tr>\\r\\n<td class=\\\"col-padding\\\">\\r\\n<table border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" style=\\\"background-color:#3366cc; border-radius:4px\\\" class=\\\"wrapper\\\">\\r\\n<tr>\\r\\n<td width=\\\"20\\\">\\r\\n<a href=\\\"https://partner.bol.com/sdd/cases/details/215699523?shop-id=1700086\\\" target=\\\"_blank\\\" rel=\\\"noreferrer noopener\\\" style=\\\"display: block;\\\">\\r\\n<img src=\\\"https://emailassets.bol.com/assets/icon-arrow-right-white_v.2.gif\\\" alt=\\\"â\\\" width=\\\"16\\\" height=\\\"24\\\" border=\\\"0\\\" style=\\\"display:block;padding-left:4px;\\\">\\r\\n</a>\\r\\n</td>\\r\\n<td width=\\\"10\\\">\\r\\n<a href=\\\"https://partner.bol.com/sdd/cases/details/215699523?shop-id=1700086\\\" target=\\\"_blank\\\" rel=\\\"noreferrer noopener\\\" style=\\\"display: block;\\\">\\r\\n</a>\\r\\n</td>\\r\\n<td align=\\\"center\\\" style=\\\"font-family: Arial, sans-serif; font-size: 16px; padding:7px 14px 7px 0\\\" class=\\\"mobile-button\\\">\\r\\n<a href=\\\"https://partner.bol.com/sdd/cases/details/215699523?shop-id=1700086\\\" style=\\\"color:#ffffff;text-decoration:none;display:block\\\" rel=\\\"noreferrer noopener\\\" target=\\\"_blank\\\">\\r\\nBekijk de klantvraag in het verkoopaccount\\r\\n</a>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n</div>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</div>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n</div>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" class=\\\"gutter\\\" style=\\\"padding: 10px 8px 20px;\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"660\\\">\\r\\n<tr>\\r\\n<td valign=\\\"top\\\" width=\\\"660\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" class=\\\"wrapper\\\" style=\\\"max-width: 660px;\\\">\\r\\n<tr>\\r\\n<td class=\\\"text-medium\\\" style=\\\"text-align: left;\\r\\ncolor: #31312f;\\r\\nfont-family: Arial, sans-serif;\\r\\nfont-size: 14px;\\r\\nline-height: 20px;\\\">\\r\\nMet vriendelijke groet,\\r\\n</td>\\r\\n</tr>\\r\\n<tr>\\r\\n<td class=\\\"text-medium\\\" style=\\\" text-align: left;\\r\\ncolor: #31312f;\\r\\nfont-family: Arial, sans-serif;\\r\\nfont-size: 14px;\\r\\nline-height: 20px;\\\">\\r\\nbol.com\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n<tr>\\r\\n<td bgcolor=\\\"#ffffff\\\" align=\\\"center\\\" style=\\\"padding: 20px\\\">\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n<table align=\\\"center\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" width=\\\"640\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" valign=\\\"top\\\" width=\\\"640\\\">\\r\\n<![endif]-->\\r\\n<table width=\\\"100%\\\" border=\\\"0\\\" cellspacing=\\\"0\\\" cellpadding=\\\"0\\\" align=\\\"center\\\" style=\\\"max-width: 640px;\\\" class=\\\"responsive-table\\\">\\r\\n<tr>\\r\\n<td align=\\\"center\\\" height=\\\"100\\\" valign=\\\"top\\\">\\r\\n<img src=\\\"https://emailassets.bol.com/assets/bol-payoff.gif\\\" alt=\\\"bol.com de winkel van ons allemaal\\\" width=\\\"256\\\" height=\\\"60\\\" style=\\\"display: block\\\">\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<!--[if (gte mso 9)|(IE)]>\\r\\n</td>\\r\\n</tr>\\r\\n</table>\\r\\n<![endif]-->\\r\\n</td>\\r\\n</tr>\\r\\n\\r\\n</table>\\r\\n\\r\\n</body>\\r\\n</html>\",\n    \"textPlain\": \"\",\n    \"metadata\": {\n      \"return-path\": \"<92cbf65d-bc6c-4733-8776-14cc10d4825a@bounces.bol.com>\",\n      \"delivered-to\": \"contact@ravedfabrics.com\",\n      \"received\": \"from pro-mail-smtp-004-vip2.bol.com (pro-mail-smtp-004-vip2.bol.com [185.14.169.130])\\tby uk-fast-smtpin9.hostinger.io (mx.hostinger.com) with ESMTPS id 4cZwsn3MQsz6V8LT\\tfor <contact@ravedfabrics.com>; Mon, 29 Sep 2025 09:30:52 +0000 (UTC)\",\n      \"message-id\": \"<264344752.722176.1759138252091@bol.com>\",\n      \"in-reply-to\": \"<483618915.69149.1758904328723@hermes-5b94f95c5f-ctq2p>\",\n      \"mime-version\": \"1.0\",\n      \"content-type\": \"multipart/mixed; \\tboundary=\\\"----=_Part_722174_708928357.1759138252091\\\"\",\n      \"auto-submitted\": \"auto-generated\",\n      \"x-virus-scanned\": \"clamav-milter 1.4.3 at pro-mail-smtp-004.bolcom.net\",\n      \"x-virus-status\": \"Clean\",\n      \"x-spam-status\": \"No, score=-0.2 required=5.0 tests=ALL_TRUSTED,\\tHTML_FONT_LOW_CONTRAST,HTML_MESSAGE,MIME_HTML_ONLY autolearn=no\\tautolearn_force=no version=3.4.6\",\n      \"x-spam-checker-version\": \"SpamAssassin 3.4.6 (2021-04-09) on\\tpro-mail-spamsmtp-010.bolcom.net\",\n      \"x-cm-envelope\": \"MS4xfK9BvHVvsgjBrxDiwCFvJ9zf61CoNtKw5myiK+qHmB3nGTo4yhgzyK55SO98PhHQZsl4N3bBtg3EHKk5qJA8a6SjJs22/V4xC4Dhh1ntuzoNMff/3ojt /oFrhlH05h6b3Af7PsB1lug5RrHJT/ATfUhBrte6EqSIhSPAm1nIb8dCDozvjSSSgzamK8RykYquh/IKsbJuLIBMH/BIu0sc362jg9S21O7gK/+y8V3oumUF GlBRSZ3NNIhi1QDWWxztBlM3jBesuY06Ls1UWoJkV+c=\",\n      \"x-cm-analysis\": \"v=2.4 cv=LvvAyWdc c=0 sm=1 tr=0 ts=68da51cd awl=host:17218\"\n    },\n    \"attributes\": {\n      \"uid\": 11692\n    },\n    \"date\": \"Mon, 29 Sep 2025 11:30:52 +0200 (CEST)\",\n    \"from\": \"\\tbol namens Chantal Royers <hnb57m6c5eqx4yl6ihjq@partnerplatform.bol.com>\",\n    \"to\": \"contact@ravedfabrics.com\",\n    \"subject\": \"Re: Bestellen & Bezorgen [CASE:215699523]\"\n\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2864,
+        816
+      ],
+      "id": "309ad3aa-4b2f-406a-adce-9fa5da98f038",
+      "name": "Code2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -3120,
+        816
+      ],
+      "id": "52ced8c2-9fcf-4a26-9ed3-0b67379f984d",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -2816,
+        464
+      ],
+      "id": "c8c88e7c-4375-4475-b52c-625e61efd13b",
+      "name": "Email Trigger (IMAP)",
+      "credentials": {
+        "imap": {
+          "id": "UxWLitSQ6ocWVbTc",
+          "name": "IMAP account Joost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "contact@ravedfabrics.com",
+        "toEmail": "={{ $json.output.customerEmail }}",
+        "subject": "={{ $json.output.emailSubject }}",
+        "html": "={{ $json.output.emailBody }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        304
+      ],
+      "id": "9b1365f6-ed3c-4566-9de9-27594282de17",
+      "name": "Send email",
+      "webhookId": "ad1a6063-f5c9-4bb7-acfd-8faf26b99511",
+      "credentials": {
+        "smtp": {
+          "id": "Ib030rd0m2em6U2D",
+          "name": "SMTP account Joost mail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n\n    \"update_id\": 544726052,\n    \"callback_query\": {\n      \"id\": \"6284403790237082896\",\n      \"from\": {\n        \"id\": 1463201779,\n        \"is_bot\": false,\n        \"first_name\": \"Joost\",\n        \"username\": \"j_totheoost\",\n        \"language_code\": \"nl\"\n      },\n      \"message\": {\n        \"message_id\": 2,\n        \"from\": {\n          \"id\": 8271967793,\n          \"is_bot\": true,\n          \"first_name\": \"Raved Fabrics Klantvragen\",\n          \"username\": \"raved_klantvragen_bot\"\n        },\n        \"chat\": {\n          \"id\": 1463201779,\n          \"first_name\": \"Joost\",\n          \"username\": \"j_totheoost\",\n          \"type\": \"private\"\n        },\n        \"date\": 1758801411,\n        \"text\": \"Hey guys approve or deny this support email:  \\n\\ncustomer email: nguyenduccanh1523@gmail.com\\n\\nWaar blijft mijn bestelling? Ordernummer: a00034xf4  \\n\\nAgent response: \\n\\nsubject: Status van uw bestelling  \\n\\nBody: \\n\\nBeste Nguyễn Đức Cảnh,\\n\\nBedankt voor uw bericht. Om de status van uw bestelling met ordernummer a00034xf4 te bekijken, kunt u de bestelpagina op Bol.com bezoeken via deze link: /nl/rnwy/account/bestellingen/overzicht. \\n\\nAls u verder nog vragen heeft, laat het ons gerust weten!\\n\\nMet vriendelijke groet,\\nHet Raved Fabrics Team\\n\\nThis message was sent automatically with n8n\",\n        \"entities\": [\n          {\n            \"offset\": 64,\n            \"length\": 27,\n            \"type\": \"email\"\n          },\n          {\n            \"offset\": 356,\n            \"length\": 7,\n            \"type\": \"url\"\n          },\n          {\n            \"offset\": 538,\n            \"length\": 41,\n            \"type\": \"italic\"\n          },\n          {\n            \"offset\": 579,\n            \"length\": 3,\n            \"type\": \"text_link\",\n            \"url\": \"https://n8n.io/?utm_source=n8n-internal&utm_medium=powered_by&utm_campaign=n8n-nodes-base.telegram_6e54678a53d7f49248c5f099ed5a913abc90c7037941e56ed5af77444c54e2c4\"\n          }\n        ],\n        \"link_preview_options\": {\n          \"is_disabled\": true\n        },\n        \"reply_markup\": {\n          \"inline_keyboard\": [\n            [\n              {\n                \"text\": \"✅ Approve\",\n                \"callback_data\": \"approve:4dea6aee-30bb-4d49-8d6e-1b2ec1bd3d63\"\n              },\n              {\n                \"text\": \"❌ Decline\",\n                \"callback_data\": \"decline:4dea6aee-30bb-4d49-8d6e-1b2ec1bd3d63\"\n              }\n            ]\n          ]\n        }\n      },\n      \"chat_instance\": \"-4919202563164051110\",\n      \"data\": \"approve:4dea6aee-30bb-4d49-8d6e-1b2ec1bd3d63\"\n    }\n\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        912
+      ],
+      "id": "811c80c1-6486-4a1a-8993-a51b82b0c1f9",
+      "name": "Code3"
+    },
+    {
+      "parameters": {
+        "chatId": "8010371541",
+        "text": "=Hey guys approve or deny this support email:  \n\ncustomer email: {{ $json.output.customerEmail }}\n\n{{ $json.output.theirRequest }}  \n\nAgent response: \n\nsubject: {{ $json.output.emailSubject }}  \n\nBody: \n\n{{ $json.output.emailBody }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Approve",
+                    "additionalFields": {
+                      "callback_data": "=approve:{{ $json.output.approval_id }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Decline",
+                    "additionalFields": {
+                      "callback_data": "=decline:{{ $json.output.approval_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        192
+      ],
+      "id": "312f5bc7-0c29-4450-bf73-6582637ff1e2",
+      "name": "Send a text message1",
+      "webhookId": "f2aaab81-1d1f-4812-b103-6895dd81fd23",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4m6BFDoXkpYuyRI",
+          "name": "Telegram Paul account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "textHtml",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "topic",
+              "cssSelector": "div.box-3 strong",
+              "returnArray": true
+            },
+            {
+              "key": "greeting",
+              "cssSelector": "=td.heading-2",
+              "returnArray": true
+            },
+            {
+              "key": "caseBlock",
+              "cssSelector": "table.wrapper td.text-medium"
+            },
+            {
+              "key": "view_url",
+              "cssSelector": "a[href*=\"partner.bol.com/sdd/cases/details/\"]",
+              "returnValue": "html"
+            },
+            {
+              "key": "notes_boxes",
+              "cssSelector": "td[style*=\"background-color: #f9f9f9\"]",
+              "returnArray": true
+            },
+            {
+              "key": "notes_meta",
+              "cssSelector": "td[style*=\"font-style: italic\"]"
+            },
+            {
+              "key": "order_title",
+              "cssSelector": "title"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        -2544,
+        464
+      ],
+      "id": "f5bd5016-b0c7-4832-a0cf-fccac163e90c",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node\n// Mục tiêu: Gộp các phần đã trích (topic, greeting, caseBlock, order_title, notes_meta, notes_boxes, view_url)\n// thành một chuỗi văn bản duy nhất trong field `combined_text`.\n\nfunction asString(v) {\n  if (Array.isArray(v)) return v.filter(x => x != null).map(String).join(' ').trim();\n  if (v == null) return '';\n  return String(v).trim();\n}\nfunction clean(s = '') {\n  return String(s)\n    .replace(/\\u00A0/g, ' ')        // &nbsp;\n    .replace(/ ?Â ?/g, ' ')         // ký tự Â rác\n    .replace(/\\s+\\n/g, '\\n')\n    .replace(/\\n\\s+/g, '\\n')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\s{2,}/g, ' ')\n    .trim();\n}\nfunction pick(re, s) { const m = s.match(re); return m ? m[1] : null; }\nfunction normalizeDate(s='') {\n  // không bắt buộc chuyển format; giữ nguyên vì là tiếng Hà Lan\n  return s;\n}\nfunction ensureArray(v) {\n  if (Array.isArray(v)) return v;\n  if (v == null) return [];\n  return [v];\n}\n\n// Duyệt qua tất cả items đầu vào\nreturn items.map(item => {\n  const j = item.json || {};\n\n  const topicRaw     = asString(j.topic);\n  const greetingRaw  = asString(j.greeting);\n  const caseBlock    = asString(j.caseBlock);\n  const orderTitle   = asString(j.order_title || j.orderTitle);\n  const view_url_raw = asString(j.view_url);\n  const notesBoxes   = ensureArray(j.notes_boxes).map(asString);\n  const notesMetaArr = ensureArray(j.notes_meta).map(asString); // có thể là 1 hoặc nhiều\n\n  // Trích xuất thông tin chính\n  const order_number = pick(/bestelling\\s+([A0-9A-Z]+)/i, orderTitle) || pick(/(A[0-9A-Z]{6,})/i, orderTitle) || '';\n  const case_id      = pick(/Case\\s*id:\\s*([0-9]+)/i, caseBlock) || '';\n  const ean          = pick(/EAN:\\s*([0-9]+)/i, caseBlock) || '';\n\n  // Lấy href thực sự nếu view_url là <a ...>, còn nếu chỉ là <img ...> thì bỏ qua\n  let view_url = '';\n  const hrefMatch = view_url_raw.match(/href=\"([^\"]+)\"/i);\n  if (hrefMatch) view_url = hrefMatch[1];\n\n  // Làm sạch text\n  const topic    = clean(topicRaw);\n  const greeting = clean(greetingRaw);\n\n  // Ghép timeline: cố gắng ghép notes_meta[i] với notes_boxes[i], nếu lệch thì vẫn thêm được\n  const maxLen = Math.max(notesBoxes.length, notesMetaArr.length);\n  const timelineLines = [];\n  for (let i = 0; i < maxLen; i++) {\n    const meta = clean(notesMetaArr[i] || '');\n    const box  = clean(notesBoxes[i] || '');\n    // Tách meta thành type/from/date/time nếu có\n    // Ví dụ: \"Notitie van Bol.com - 25 september 2025 - 18:26\"\n    let type = '', from = '', date = '', time = '';\n    const m = meta.match(/^(Notitie|E-mail|Contactformulier)\\s+van\\s+(.+?)\\s*-\\s*([0-9]{1,2}\\s+\\w+\\s+20[0-9]{2})\\s*-\\s*([0-9]{1,2}:[0-9]{2})/i);\n    if (m) {\n      type = m[1];\n      from = m[2];\n      date = normalizeDate(m[3]);\n      time = m[4];\n    }\n\n    // Bỏ các khung không phải nội dung\n    if (/Bekijk de klantvraag in het verkoopaccount/i.test(box)) continue;\n\n    const header =\n      (type || from || date || time)\n        ? `- [${type || 'N/A'} · ${from || 'N/A'} · ${date || ''} ${time || ''}]`\n        : `-`;\n\n    const content = box || meta; // nếu box rỗng, ít nhất giữ meta\n    if (content) {\n      timelineLines.push(`${header} ${content}`);\n    }\n  }\n\n  // Tạo combined_text (thuần text, dễ gửi qua API/email form)\n  const parts = [];\n\n  if (order_number || case_id || ean) {\n    const headerLine = [\n      order_number ? `Order: ${order_number}` : null,\n      case_id ? `Case: ${case_id}` : null,\n      ean ? `EAN: ${ean}` : null\n    ].filter(Boolean).join(' | ');\n    if (headerLine) parts.push(headerLine);\n  }\n\n  if (topic)    parts.push(`Topic: ${topic}`);\n  if (greeting) parts.push(`Greeting: ${greeting}`);\n  if (view_url) parts.push(`View in bol: ${view_url}`);\n\n  if (timelineLines.length) {\n    parts.push('--- Timeline ---');\n    parts.push(...timelineLines);\n  }\n\n  const combined_text = parts.join('\\n');\n\n  // Gắn vào item để node sau dùng gửi đi\n  item.json = {\n    ...j,\n    order_number,\n    case_id,\n    ean,\n    topic,\n    greeting,\n    view_url,\n    combined_text\n  };\n  return item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2320,
+        464
+      ],
+      "id": "c7270d4c-847e-4e20-a455-45ad949492b6",
+      "name": "Code4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        []
+      ]
+    },
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Code4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code4": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "76a26a40-1a4e-4c15-917a-24c2babe5a36",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6e54678a53d7f49248c5f099ed5a913abc90c7037941e56ed5af77444c54e2c4"
+  },
+  "id": "tWkUbue2MZRdnZwV",
+  "tags": []
+}
